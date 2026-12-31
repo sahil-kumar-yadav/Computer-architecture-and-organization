@@ -1,0 +1,136 @@
+\section{Number systems and data representation}
+
+\subsection{Number systems}
+A number system is defined by its \textbf{base} (radix), the count of digits it uses.
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+System & Base & Digits \\
+\midrule
+Binary & 2 & 0, 1 \\
+Octal & 8 & 0--7 \\
+Decimal & 10 & 0--9 \\
+Hexadecimal & 16 & 0--9, A--F (A = 10, \dots, F = 15) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection*{Decimal to binary}
+Divide by 2 again and again. Write the remainders from the bottom up.
+\begin{center}
+\begin{tabular}{@{}rl@{}}
+\toprule
+Division & Remainder \\
+\midrule
+$13 \div 2 = 6$ & 1 \\
+$6 \div 2 = 3$ & 0 \\
+$3 \div 2 = 1$ & 1 \\
+$1 \div 2 = 0$ & 1 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Reading the remainders from the bottom up gives $(13)_{10} = (1101)_2$.
+
+\subsubsection*{Binary to hex and octal}
+Group bits from the right. Four bits make one hex digit, three bits make one octal digit.
+\begin{align*}
+(1101\,0110)_2 &= (D\;6)_{16}\\
+(101\,110)_2 &= (5\;6)_8 = 46_{10}
+\end{align*}
+
+\subsection{Signed numbers}
+With $n$ bits we can store $2^n$ patterns. The leftmost bit (MSB) is the sign bit for signed numbers.
+
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Method & Range (n bits) & Zeros & Negative of $+5$ (8 bits) \\
+\midrule
+Sign-magnitude & $-(2^{n-1}-1)$ to $+(2^{n-1}-1)$ & two (+0, -0) & $10000101$ \\
+1's complement & $-(2^{n-1}-1)$ to $+(2^{n-1}-1)$ & two & $11111010$ \\
+2's complement & $-2^{n-1}$ to $+(2^{n-1}-1)$ & one & $11111011$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent\textbf{Rule:} 2's complement of $X$ = invert all bits of $X$, then add 1.\\
+Check: $+5 = 00000101$. Invert: $11111010$. Add 1: $11111011 = -5$.
+
+\noindent\textbf{Why 2's complement is used:} addition and subtraction use the same adder, and there is only one zero.
+\[
+A - B = A + (\overline{B}) + 1 \quad \text{(where $\overline{B}$ means invert all bits of $B$)}
+\]
+
+\subsection{Overflow}
+Overflow happens when the result does not fit in $n$ bits.
+\begin{itemize}
+    \item Two numbers of the same sign give a result of the opposite sign: overflow.
+    \item Example (8-bit): $100 + 100 = 200$, but the range is only up to $+127$. $01100100 + 01100100 = 11001000 = -56$. Overflow.
+    \item Hardware rule: overflow $= C_{n-1} \oplus C_n$, the carry into the MSB XOR the carry out of the MSB.
+\end{itemize}
+
+\subsection{IEEE 754 floating point}
+A real number is stored as
+\[
+(-1)^{S} \times 1.M \times 2^{E - \text{bias}}
+\]
+where $S$ is the sign, $M$ is the fraction (mantissa), and $E$ is the biased exponent.
+
+\begin{center}
+\begin{tikzpicture}
+    \draw[thick, fill=red!15] (0,0) rectangle (1,1);
+    \draw[thick, fill=blue!15] (1,0) rectangle (4,1);
+    \draw[thick, fill=green!15] (4,0) rectangle (9,1);
+    \node at (0.5,0.5) {\small S};
+    \node at (2.5,0.5) {\small Exponent (8 bits)};
+    \node at (6.5,0.5) {\small Fraction (23 bits)};
+    \node[below] at (0.5,-0.1) {\scriptsize bit 31};
+    \node[below] at (9,-0.1) {\scriptsize bit 0};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Format & Exponent bits & Bias \\
+\midrule
+Single precision (32-bit) & 8 & 127 \\
+Double precision (64-bit) & 11 & 1023 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection*{Example: store $5.75$ in single precision}
+\begin{enumerate}
+    \item Convert to binary: $5.75 = 101.11_2$.
+    \item Normalise so that there is one bit before the point: $101.11_2 = 1.0111_2 \times 2^2$.
+    \item Sign: $S = 0$ (positive).
+    \item Exponent: $E = 2 + 127 = 129 = 10000001_2$.
+    \item Fraction: $M = 0111$, padded with zeros to 23 bits.
+\end{enumerate}
+\[
+5.75 = \underbrace{0}_{S}\ \underbrace{10000001}_{E}\ \underbrace{01110000000000000000000}_{M}
+\]
+(The leading 1 of $1.M$ is hidden and not stored.)
+
+\subsubsection*{Special values}
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Exponent $E$ & Fraction $M$ & Meaning \\
+\midrule
+All 0s & 0 & Zero (+0 or -0) \\
+All 0s & $\neq 0$ & Denormalised (very small numbers) \\
+All 1s & 0 & Infinity \\
+All 1s & $\neq 0$ & NaN (Not a Number) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Quick interview points}
+\begin{itemize}
+    \item 2's complement: invert the bits and add 1. It has one zero and one extra negative value ($-2^{n-1}$).
+    \item Subtraction is done as addition of the 2's complement.
+    \item Overflow in signed addition: carry into MSB $\neq$ carry out of MSB.
+    \item IEEE 754 single precision: 1 sign bit, 8 exponent bits (bias 127), 23 fraction bits. The leading 1 is hidden.
+\end{itemize}
