@@ -1,0 +1,97 @@
+\section{Basics of computer organisation}
+
+\subsection{Architecture vs organisation}
+\textbf{Architecture} is what the programmer sees: the instruction set, registers, addressing modes and data types.\\
+\textbf{Organisation} is how it is built: control signals, ALU design, memory technology, buses.\\
+\emph{Example:} Two processors can share the same instruction set (architecture) but use different circuits inside (organisation).
+
+\subsection{Von Neumann architecture}
+\begin{itemize}
+    \item One memory stores both \textbf{instructions} and \textbf{data}.
+    \item One shared bus carries both instructions and data.
+    \item Because of the shared bus, the CPU cannot fetch an instruction and read data at the same time. This is called the \textbf{von Neumann bottleneck}.
+\end{itemize}
+
+\subsection{Harvard architecture}
+\begin{itemize}
+    \item Instructions and data have \textbf{separate memories} and \textbf{separate buses}.
+    \item The CPU can fetch an instruction and access data in the same cycle.
+    \item Used in DSPs and microcontrollers. Modern CPUs use a \textbf{split L1 cache} (separate instruction and data caches), which is a Harvard-style idea.
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[
+    box/.style={draw, thick, rounded corners, minimum width=2.6cm, minimum height=0.9cm, align=center},
+    every node/.style={font=\small}
+]
+    % Von Neumann: one memory, one bus
+    \node[box] (cpu) at (0,0) {CPU\\(CU + ALU + Registers)};
+    \node[box] (mem) at (0,-3) {Memory\\(instructions + data)};
+    \node[box] (io)  at (4.5,-3) {I/O devices};
+    \draw[thick, <->] (cpu) -- node[right] {system bus} (mem);
+    \draw[thick, <->] (mem) -- node[above] {} (io);
+    \node[font=\bfseries] at (0,-4.6) {Von Neumann};
+\end{tikzpicture}
+\end{center}
+
+\subsection{Main parts of the CPU}
+\begin{itemize}
+    \item \textbf{ALU (Arithmetic Logic Unit):} does arithmetic (add, subtract) and logic (AND, OR, NOT, compare).
+    \item \textbf{Control Unit (CU):} reads the instruction and generates control signals for the other units.
+    \item \textbf{Registers:} very small, very fast storage inside the CPU.
+\end{itemize}
+
+\noindent Important registers:
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Register & Meaning \\
+\midrule
+PC (Program Counter) & Address of the next instruction \\
+IR (Instruction Register) & Holds the current instruction \\
+MAR (Memory Address Register) & Address sent to memory \\
+MDR (Memory Data Register) & Data read from or written to memory \\
+Accumulator (AC) & Holds an operand and the result of ALU operations \\
+Flags / PSW & Status bits such as zero, carry, sign, overflow \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Fetch--decode--execute cycle}
+Every instruction goes through these steps:
+\begin{enumerate}
+    \item \textbf{Fetch:}
+    \begin{align*}
+        \text{MAR} &\leftarrow \text{PC} \\
+        \text{MDR} &\leftarrow M[\text{MAR}] \\
+        \text{IR} &\leftarrow \text{MDR} \\
+        \text{PC} &\leftarrow \text{PC} + 1
+    \end{align*}
+    \item \textbf{Decode:} the control unit finds out what the instruction means.
+    \item \textbf{Execute:} the ALU or memory does the work.
+    \item \textbf{Store (write back):} the result is saved in a register or memory.
+\end{enumerate}
+\emph{Note:} $M[\cdot]$ means ``contents of memory at this address''. The arrow $\leftarrow$ means ``is copied into''.
+
+\subsection{Flynn's classification}
+Flynn's taxonomy classifies computers by how many \textbf{instruction streams} and \textbf{data streams} they process at a time.
+\begin{center}
+\small\raggedright
+\begin{tabular}{@{}lp{2.9cm}p{3.8cm}p{3.2cm}@{}}
+\toprule
+Class & Full name & Meaning & Example \\
+\midrule
+SISD & Single Instruction, Single Data & One instruction on one data item & Old single-core CPU \\
+SIMD & Single Instruction, Multiple Data & One instruction on many data items & Vector units (AVX), GPUs \\
+MISD & Multiple Instruction, Single Data & Many instructions on one data item & Rare; fault-tolerant systems \\
+MIMD & Multiple Instruction, Multiple Data & Many instructions on many data items & Multi-core CPUs, clusters \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Quick interview points}
+\begin{itemize}
+    \item Von Neumann = one memory, one bus. Harvard = separate instruction and data memory.
+    \item PC points to the \emph{next} instruction; IR holds the \emph{current} one.
+    \item Architecture = what the programmer sees. Organisation = how it is implemented.
+\end{itemize}
