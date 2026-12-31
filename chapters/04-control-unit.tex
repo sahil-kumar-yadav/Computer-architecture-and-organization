@@ -1,0 +1,109 @@
+\section{Datapath and control unit}
+
+\subsection{Datapath vs control unit}
+\begin{itemize}
+    \item \textbf{Datapath:} the hardware that holds and moves data: registers, ALU, buses, multiplexers.
+    \item \textbf{Control unit:} the hardware that tells the datapath what to do, by generating \textbf{control signals} in the right order.
+\end{itemize}
+\emph{Analogy:} the datapath is the set of roads; the control unit is the traffic signal that decides which road is open at each moment.
+
+\subsection{Register transfer notation (RTL)}
+We describe data movement with arrows. $X \leftarrow Y$ means ``copy the content of $Y$ into $X$''.
+\begin{center}
+\begin{tabular}{@{}p{4.5cm}p{6cm}@{}}
+\toprule
+Notation & Meaning \\
+\midrule
+$R_1 \leftarrow R_2$ & Copy $R_2$ into $R_1$ \\
+$R_3 \leftarrow R_1 + R_2$ & Add two registers, store in $R_3$ \\
+$\text{MAR} \leftarrow \text{PC}$ & Send PC to memory address register \\
+$\text{MDR} \leftarrow M[\text{MAR}]$ & Read memory at address in MAR \\
+$\text{if } (Z = 1)\ \text{PC} \leftarrow X$ & Conditional transfer (branch if zero flag set) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Micro-operations}
+A \textbf{micro-operation} is the smallest operation done in one clock cycle, such as one register transfer or one ALU operation.
+\begin{itemize}
+    \item \textbf{Transfer:} $R_1 \leftarrow R_2$
+    \item \textbf{Arithmetic:} $R_1 \leftarrow R_2 + R_3$
+    \item \textbf{Logic:} $R_1 \leftarrow R_2 \wedge R_3$
+    \item \textbf{Shift:} $R_1 \leftarrow \text{shl}(R_2)$
+\end{itemize}
+An instruction is a \textbf{sequence of micro-operations}. For example, the fetch cycle is a sequence of micro-operations (see Chapter 1).
+
+\subsection{Single-bus datapath}
+In a single-bus datapath, all registers share one internal bus. Only one value can be on the bus per clock cycle, so an operation needs several steps. The ALU has two temporary registers, $Y$ (input) and $Z$ (output).
+
+\subsubsection*{Example: $R_3 \leftarrow R_1 + R_3$}
+\begin{center}
+\begin{tabular}{@{}p{1cm}p{5.4cm}p{5cm}@{}}
+\toprule
+Step & Control signals & Action \\
+\midrule
+T1 & $R_1\text{out}$, $Y\text{in}$ & Put $R_1$ on the bus, load into $Y$ \\
+T2 & $R_3\text{out}$, $\text{Add}$, $Z\text{in}$ & Put $R_3$ on the bus, ALU adds $Y + \text{bus}$, store in $Z$ \\
+T3 & $Z\text{out}$, $R_3\text{in}$, End & Put $Z$ on the bus, load into $R_3$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\emph{Check:} three clock cycles, three control steps. Each step uses the bus only once.
+
+\subsection{Control signals}
+Control signals are the wires that open, close or select parts of the datapath. Common ones:
+\begin{center}
+\begin{tabular}{@{}p{5cm}p{6cm}@{}}
+\toprule
+Signal & Job \\
+\midrule
+$R_i\text{in}$, $R_i\text{out}$ & Load register $R_i$ / put $R_i$ on the bus \\
+$\text{Read}$, $\text{Write}$ & Memory read or write \\
+$\text{ALU op}$ (Add, AND, \dots) & Choose the ALU operation \\
+$\text{PC}\text{in}$ & Load a new value into the PC (branch or jump) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Types of control unit}
+Hardwired and microprogrammed control both produce the same control signals. They differ in how.
+\begin{center}
+\small\raggedright
+\begin{tabular}{@{}p{2.8cm}p{4.2cm}p{4.2cm}@{}}
+\toprule
+Feature & Hardwired & Microprogrammed \\
+\midrule
+How signals are made & Logic gates (decoder + step counter) & Read from a \textbf{control memory} (ROM) \\
+Speed & Fast & Slower (one memory read per step) \\
+Flexibility & Hard to change; new design needed & Easy to change by rewriting the microprogram \\
+Used in & RISC designs & CISC designs \\
+Each step is & A fixed logic circuit & A \textbf{micro-instruction} (a word of control bits) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection*{Hardwired control: block diagram}
+\begin{center}
+\begin{tikzpicture}[
+    scale=0.8,
+    blk/.style={draw, thick, rounded corners, minimum width=2.4cm, minimum height=0.8cm, align=center, font=\small}
+]
+    \node[blk] (ir) at (0,0) {Instruction\\register (IR)};
+    \node[blk] (dec) at (4,0) {Decoder};
+    \node[blk] (logic) at (8,0) {Control logic\\(gates)};
+    \node[blk] (sig) at (12,0) {Control signals\\to datapath};
+    \node[blk] (step) at (8,-2) {Step counter\\(T1, T2, T3, \dots)};
+    \draw[->, thick] (ir) -- (dec);
+    \draw[->, thick] (dec) -- (logic);
+    \draw[->, thick] (step) -- (logic);
+    \draw[->, thick] (logic) -- (sig);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Quick interview points}
+\begin{itemize}
+    \item Datapath = what moves data. Control unit = what tells it when and how.
+    \item One bus means one transfer per cycle, so each instruction takes several control steps.
+    \item Hardwired = fast, fixed, RISC. Microprogrammed = flexible, slower, CISC.
+    \item The step counter (T1, T2, \dots) tracks the current control step within one instruction.
+\end{itemize}
