@@ -1,0 +1,85 @@
+\section{Instruction set architecture}
+
+\subsection{What is an instruction?}
+An instruction tells the CPU \textbf{what to do} (the operation) and \textbf{on what} (the operands). The set of all instructions, plus the registers and addressing modes, is the \textbf{instruction set architecture (ISA)}.
+
+\subsection{Instruction format}
+A simple instruction has two fields:
+\begin{center}
+\begin{tikzpicture}
+    \draw[thick, fill=orange!20] (0,0) rectangle (3,1);
+    \draw[thick, fill=cyan!15] (3,0) rectangle (6,1);
+    \node at (1.5,0.5) {Opcode};
+    \node at (4.5,0.5) {Operand(s)};
+    \node[below] at (1.5,-0.1) {\scriptsize what to do};
+    \node[below] at (4.5,-0.1) {\scriptsize where / on what};
+\end{tikzpicture}
+\end{center}
+
+\subsection{Number of addresses in an instruction}
+The number of address fields decides how many operands an instruction names. We compute $Z = A + B$ in each format:
+\begin{center}
+\begin{tabular}{@{}lp{4.2cm}p{5cm}@{}}
+\toprule
+Format & Program & Notes \\
+\midrule
+3-address & \texttt{ADD Z, A, B} & Shortest program; longest instructions \\
+2-address & \texttt{MOV Z, A}\newline \texttt{ADD Z, B} & Destination is also a source \\
+1-address & \texttt{LOAD A}\newline \texttt{ADD B}\newline \texttt{STORE Z} & Uses an accumulator (AC) implicitly \\
+0-address & \texttt{PUSH A}\newline \texttt{PUSH B}\newline \texttt{ADD}\newline \texttt{POP Z} & Uses a stack; operands are implicit \\
+\bottomrule
+\end{tabular}
+\end{center}
+\emph{Trade-off:} fewer addresses per instruction means more instructions, but shorter instruction length.
+
+\subsection{Addressing modes}
+The addressing mode tells the CPU \textbf{where to find the operand}. Let $EA$ be the \textbf{effective address}, the place where the operand actually is.
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Mode & Rule & Example \\
+\midrule
+Immediate & Operand is inside the instruction & \texttt{ADD R1, \#5} \\
+Direct (absolute) & $EA = A$ (address field) & \texttt{LOAD R1, 1000} \\
+Indirect & $EA = M[A]$ (address is stored in memory) & \texttt{LOAD R1, (1000)} \\
+Register & Operand is in a register $R$ & \texttt{ADD R1, R2} \\
+Register indirect & $EA = R$ (register holds the address) & \texttt{LOAD R1, (R2)} \\
+Indexed & $EA = A + R_{\text{index}}$ & \texttt{LOAD R1, 1000(R2)} \\
+Relative & $EA = \text{PC} + A$ & \texttt{JUMP +20} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection*{Example}
+Memory: $M[1000] = 50$, $M[2000] = 1000$, $R_2 = 4$. Find the operand loaded into $R_1$.
+\begin{itemize}
+    \item Direct, \texttt{LOAD R1, 1000}: $EA = 1000$, so $R_1 = M[1000] = 50$.
+    \item Indirect, \texttt{LOAD R1, (2000)}: $EA = M[2000] = 1000$, so $R_1 = M[1000] = 50$.
+    \item Immediate, \texttt{LOAD R1, \#1000}: $R_1 = 1000$ (the value itself, no memory read).
+\end{itemize}
+
+\subsection{RISC vs CISC}
+\begin{center}
+\small\raggedright
+\begin{tabular}{@{}lp{4.2cm}p{4.2cm}@{}}
+\toprule
+Feature & RISC (Reduced) & CISC (Complex) \\
+\midrule
+Instruction size & Fixed length & Variable length \\
+Number of instructions & Small & Large \\
+Addressing modes & Few & Many \\
+Memory access & Load/store only; ALU works on registers & Many instructions work directly on memory \\
+Decoding & Simple, usually hardwired & Complex, often microprogrammed \\
+Cycles per instruction & Mostly one cycle & Several cycles \\
+Examples & MIPS, ARM, RISC-V & x86 (Intel, AMD) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Quick interview points}
+\begin{itemize}
+    \item Instruction = opcode + operands. The ISA is what the programmer sees.
+    \item Fewer addresses per instruction: more instructions, but a simpler format.
+    \item Effective address (EA) is where the operand is. Immediate mode has no memory access.
+    \item RISC: load/store design, fixed length, few modes, pipeline friendly. CISC: many modes, variable length.
+\end{itemize}
