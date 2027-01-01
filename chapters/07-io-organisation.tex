@@ -1,0 +1,86 @@
+\section{Input/output organisation}
+
+\subsection{Big picture}
+I/O devices (keyboard, disk, printer, network card) are much slower than the CPU and work at different speeds. An \textbf{I/O module} (controller) sits between the device and the bus. It handles device-specific details so the CPU does not have to.
+
+\subsection{Connecting I/O to the CPU}
+\begin{itemize}
+    \item \textbf{Memory-mapped I/O:} device registers share the address space with memory. Normal load and store instructions access them. Used in most modern CPUs.
+    \item \textbf{Isolated (port-mapped) I/O:} separate address space for I/O, with special instructions (for example \texttt{IN} and \texttt{OUT} in x86).
+\end{itemize}
+
+\subsection{Ways to transfer data}
+\begin{center}
+\small\raggedright
+\begin{tabular}{@{}p{3cm}p{4.6cm}p{3.6cm}@{}}
+\toprule
+Method & How it works & Drawback \\
+\midrule
+Programmed I/O (polling) & CPU repeatedly checks a status bit until the device is ready & CPU wastes time in a loop \\
+Interrupt-driven I/O & Device sends an interrupt when ready; CPU does other work meanwhile & CPU still copies every word of data \\
+DMA (Direct Memory Access) & A DMA controller moves data between device and memory without the CPU & Needs setup; DMA controller competes for the bus \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Interrupts}
+An \textbf{interrupt} is a signal that makes the CPU pause its current work and run a special routine.
+
+\subsubsection*{Steps of interrupt handling}
+\begin{enumerate}
+    \item The device raises an interrupt request (IRQ).
+    \item The CPU finishes the current instruction and accepts the interrupt (if enabled).
+    \item The CPU saves the PC and status (flags) on the stack. This is the \textbf{context save}.
+    \item The CPU finds the handler address. In a \textbf{vectored} interrupt, the device supplies the vector number, and the CPU uses it to index the interrupt vector table.
+    \item The \textbf{Interrupt Service Routine (ISR)} runs.
+    \item The CPU restores the saved PC and status (\texttt{RETI}) and resumes the program.
+\end{enumerate}
+
+\subsubsection*{Types}
+\begin{itemize}
+    \item \textbf{Maskable:} the CPU can ignore it (by disabling interrupts). Used for most devices.
+    \item \textbf{Non-maskable (NMI):} cannot be ignored. Used for serious events, such as power failure.
+    \item \textbf{Priority:} when several interrupts arrive together, the highest priority is served first. A higher-priority interrupt can interrupt a lower-priority ISR, which is called \textbf{nested interrupts}.
+\end{itemize}
+
+\subsection{DMA}
+The DMA controller needs three things from the CPU: the memory start address, the number of words to transfer, and the direction (read or write). After setup, the DMA controller transfers the data itself and interrupts the CPU when done.
+
+\subsubsection*{Transfer modes}
+\begin{itemize}
+    \item \textbf{Burst mode:} the DMA controller takes the bus for the whole block. Fastest, but the CPU waits.
+    \item \textbf{Cycle stealing:} the DMA controller takes the bus for one word at a time, between CPU accesses. The CPU runs slightly slower, but is not blocked for long.
+\end{itemize}
+
+\subsubsection*{Example}
+A disk sends 1000 words. With interrupt-driven I/O the CPU runs a handler for each word, which is 1000 interrupts. With DMA the CPU sets up the transfer once and gets one interrupt at the end.
+
+\subsection{Buses}
+A bus is a shared set of wires with three parts:
+\begin{itemize}
+    \item \textbf{Address bus:} one-way, from CPU to memory/I/O. Its width sets the maximum memory size: $n$ address lines address $2^n$ locations.
+    \item \textbf{Data bus:} two-way. Its width is the size of one transfer (for example, 32 lines = 32-bit words).
+    \item \textbf{Control bus:} read/write, interrupt request and acknowledge, clock, bus request and grant.
+\end{itemize}
+
+\subsubsection*{Synchronous vs asynchronous}
+\begin{itemize}
+    \item \textbf{Synchronous:} all devices share a clock. Fast and simple, but all devices must run at the same speed.
+    \item \textbf{Asynchronous:} devices use handshake signals (request and acknowledge). Slower, but works with devices of different speeds.
+\end{itemize}
+
+\subsubsection*{Bus arbitration}
+Only one device can drive the bus at a time. \textbf{Arbitration} decides who gets it:
+\begin{itemize}
+    \item \textbf{Centralised:} one arbiter grants the bus (for example, a daisy chain, where the grant signal passes device to device).
+    \item \textbf{Distributed:} devices decide among themselves, often by priority codes on the bus.
+\end{itemize}
+
+\subsection{Quick interview points}
+\begin{itemize}
+    \item Polling wastes CPU time. Interrupts avoid waiting. DMA avoids the CPU copying data word by word.
+    \item Interrupt steps: finish instruction, save PC and flags, find handler, run ISR, restore.
+    \item Maskable interrupts can be disabled. NMI cannot.
+    \item DMA needs address, count and direction. It ends with one interrupt.
+    \item Address bus width $n$ gives $2^n$ addressable locations.
+\end{itemize}
