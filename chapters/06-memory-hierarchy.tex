@@ -1,0 +1,114 @@
+\section{Memory hierarchy}
+
+\subsection{Why a hierarchy?}
+Fast memory is small and expensive. Large memory is slow and cheap. A \textbf{memory hierarchy} gives the CPU the feel of a large, fast memory by keeping recently used data close to the CPU.
+
+\subsection{Locality}
+Programs reuse data in predictable ways. The hierarchy works because of two kinds of \textbf{locality}:
+\begin{itemize}
+    \item \textbf{Temporal locality:} a recently used item is likely to be used again soon (for example, a loop counter).
+    \item \textbf{Spatial locality:} items near a recently used item are likely to be used soon (for example, array elements).
+\end{itemize}
+
+\subsection{Levels of the hierarchy}
+\begin{center}
+\small\raggedright
+\begin{tabular}{@{}p{3.4cm}p{3cm}p{3cm}p{2.8cm}@{}}
+\toprule
+Level & Typical size & Typical access time & Position \\
+\midrule
+Registers & Bytes & $<$ 1 ns & Inside the CPU \\
+L1 cache & 32--64 KB & about 1 ns & On the core \\
+L2 cache & 256 KB--few MB & a few ns & On or near the core \\
+L3 cache & several MB--tens of MB & 10--20 ns & Shared by cores \\
+Main memory (DRAM) & GB & about 50--100 ns & Off the chip \\
+Disk / SSD & GB--TB & ms (disk) or $\mu$s (SSD) & Storage \\
+\bottomrule
+\end{tabular}
+\end{center}
+\emph{Rule:} going down the hierarchy, size goes up and speed goes down. (Exact numbers vary by design; the order is what matters.)
+
+\subsection{Cache terms}
+\begin{itemize}
+    \item \textbf{Hit:} the data is found in the cache.
+    \item \textbf{Miss:} the data is not in the cache, so it must be fetched from the next level.
+    \item \textbf{Block (line):} the unit of data moved between levels.
+    \item \textbf{Hit time} and \textbf{miss penalty}: cycles to find data on a hit, and extra cycles to fetch from the next level on a miss.
+\end{itemize}
+\[
+\text{AMAT} = \text{Hit time} + \text{Miss rate} \times \text{Miss penalty}
+\]
+\emph{Example:} hit time 1 cycle, miss rate 5\%, miss penalty 100 cycles. AMAT $= 1 + 0.05 \times 100 = 6$ cycles.
+
+\subsection{Cache mapping}
+A \textbf{block address} is the memory address divided by the block size. The cache decides where a block can go.
+
+\begin{center}
+\small\raggedright
+\begin{tabular}{@{}p{3.3cm}p{5.4cm}p{3.2cm}@{}}
+\toprule
+Mapping & Where a block can go & Trade-off \\
+\midrule
+Direct mapped & Exactly one place: $\text{index} = \text{block address} \bmod \text{number of blocks}$ & Simple and fast, but more conflict misses \\
+Fully associative & Any block in the cache & Fewest conflict misses, but expensive search \\
+Set-associative ($n$-way) & Any of $n$ blocks inside one set: $\text{set} = \text{block address} \bmod \text{number of sets}$ & Balance of the two \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection*{Example: direct mapped, 8 blocks}
+Memory block address 12 goes to index $12 \bmod 8 = 4$. Block address 20 also goes to index $20 \bmod 8 = 4$. So blocks 12 and 20 conflict and keep evicting each other.
+
+\subsubsection*{Address fields}
+For a direct-mapped cache, the address is split into three parts:
+\begin{center}
+\begin{tikzpicture}
+    \draw[thick, fill=purple!15] (0,0) rectangle (3,1);
+    \draw[thick, fill=teal!15] (3,0) rectangle (5,1);
+    \draw[thick, fill=yellow!25] (5,0) rectangle (7,1);
+    \node at (1.5,0.5) {\small Tag};
+    \node at (4,0.5) {\small Index};
+    \node at (6,0.5) {\small Offset};
+\end{tikzpicture}
+\end{center}
+The \textbf{offset} selects a byte in the block. The \textbf{index} selects the cache line. The \textbf{tag} is stored in the cache and checked to confirm the block is the right one.
+
+\subsection{Replacement policies}
+When a set is full, one block must be removed:
+\begin{itemize}
+    \item \textbf{LRU (Least Recently Used):} remove the block unused for the longest time. Good, but costly in hardware for large sets.
+    \item \textbf{FIFO:} remove the oldest block.
+    \item \textbf{Random:} remove any block. Simple and surprisingly effective.
+\end{itemize}
+
+\subsection{Write policies}
+\begin{itemize}
+    \item \textbf{Write-through:} every write goes to both the cache and memory. Simple, more memory traffic.
+    \item \textbf{Write-back:} the write goes only to the cache and the block is marked \emph{dirty}. Memory is updated when the dirty block is replaced. Less traffic.
+    \item \textbf{Write allocate:} on a write miss, load the block into the cache first.
+\end{itemize}
+
+\subsection{Virtual memory}
+Virtual memory lets each program use its own address space, larger than physical memory. Memory is divided into fixed-size \textbf{pages} (virtual) and \textbf{frames} (physical).
+
+\begin{itemize}
+    \item \textbf{Page table:} maps each virtual page number (VPN) to a physical frame number (PFN). Stored in main memory.
+    \item \textbf{TLB (Translation Lookaside Buffer):} a small, fast cache of recent page table entries.
+    \item \textbf{Page fault:} the page is not in main memory. The OS loads it from disk.
+\end{itemize}
+
+\subsubsection*{Example: 32-bit address, 4 KB pages}
+\begin{itemize}
+    \item Page size $4\text{ KB} = 2^{12}$ bytes, so the offset has 12 bits.
+    \item Virtual page number has $32 - 12 = 20$ bits, giving $2^{20}$ possible pages.
+    \item Physical address = (frame number, 12-bit offset). The offset is not translated.
+\end{itemize}
+
+\subsection{Quick interview points}
+\begin{itemize}
+    \item Locality (temporal and spatial) is why caches work.
+    \item AMAT $=$ hit time $+$ miss rate $\times$ miss penalty.
+    \item Direct mapped: index $=$ block address mod number of blocks. Set-associative uses number of sets.
+    \item Write-back uses a dirty bit. Write-through writes to memory on every write.
+    \item TLB caches page table entries. A page fault means the page is not in main memory.
+\end{itemize}
