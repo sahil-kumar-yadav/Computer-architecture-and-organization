@@ -1,0 +1,127 @@
+\section{Performance and parallelism}
+
+\subsection{CPU time}
+Performance is about \textbf{time}: a faster computer finishes the same program in less time.
+\begin{itemize}
+    \item $IC$: instruction count, the number of instructions executed.
+    \item $CPI$: average clock cycles per instruction.
+    \item $f$: clock frequency. $T = 1/f$ is the time of one clock cycle.
+\end{itemize}
+\[
+\text{CPU time} = IC \times CPI \times T = \frac{IC \times CPI}{f}
+\]
+
+\subsubsection*{Average CPI}
+If instruction type $i$ is a fraction $F_i$ of the program and takes $CPI_i$ cycles:
+\[
+CPI = \sum_i F_i \times CPI_i
+\]
+
+\subsubsection*{Example}
+A program runs $10^9$ instructions on a 2 GHz CPU.
+\begin{center}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Type & Fraction $F_i$ & $CPI_i$ \\
+\midrule
+ALU & 0.5 & 1 \\
+Load/store & 0.3 & 2 \\
+Branch & 0.2 & 3 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{align*}
+CPI &= 0.5(1) + 0.3(2) + 0.2(3) = 0.5 + 0.6 + 0.6 = 1.7\\
+\text{CPU time} &= \frac{10^9 \times 1.7}{2 \times 10^9} = 0.85\ \text{s}
+\end{align*}
+
+\subsection{MIPS and throughput}
+\textbf{MIPS} means million instructions per second.
+\[
+\text{MIPS} = \frac{IC}{\text{CPU time} \times 10^6} = \frac{f}{CPI \times 10^6}
+\]
+For the example above: $\text{MIPS} = \dfrac{2 \times 10^9}{1.7 \times 10^6} \approx 1176$.
+
+\noindent\textbf{Caution:} MIPS cannot fairly compare different instruction sets, because one machine may need more instructions for the same work.
+
+\begin{itemize}
+    \item \textbf{Latency:} time to finish one task.
+    \item \textbf{Throughput:} number of tasks finished per unit time.
+\end{itemize}
+
+\subsection{Amdahl's law}
+Only a part of a program can be made faster. Let $p$ be the fraction of the \emph{original} time that can be improved, and $s$ the speedup of that part. Take the old time as 1:
+\begin{align*}
+\text{New time} &= \underbrace{(1-p)}_{\text{unchanged}} + \underbrace{\frac{p}{s}}_{\text{improved}}\\
+\text{Speedup} &= \frac{\text{Old time}}{\text{New time}} = \frac{1}{(1-p) + p/s}
+\end{align*}
+As $s \to \infty$, $p/s \to 0$, so the maximum speedup is $\dfrac{1}{1-p}$.
+
+\subsubsection*{Example}
+80\% of a program can run in parallel ($p = 0.8$) on 4 cores ($s = 4$):
+\[
+\text{Speedup} = \frac{1}{0.2 + 0.8/4} = \frac{1}{0.4} = 2.5
+\]
+Even with unlimited cores, the limit is $1/0.2 = 5$.
+
+\subsection{Ways to get parallelism}
+\begin{center}
+\small\raggedright
+\begin{tabular}{@{}p{3.2cm}p{7.8cm}@{}}
+\toprule
+Technique & Idea \\
+\midrule
+Pipelining & Overlap the stages of different instructions \\
+Superscalar & Issue more than one instruction per cycle using several execution units \\
+Out-of-order execution & Run instructions as soon as their operands are ready \\
+Multithreading & Keep several threads active to use idle execution units \\
+Multicore & Several CPU cores on one chip \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Multiprocessors}
+\begin{itemize}
+    \item \textbf{Shared memory:} all processors see one address space and communicate through variables.
+    \begin{itemize}
+        \item \textbf{UMA:} every processor has the same memory access time.
+        \item \textbf{NUMA:} local memory is faster than remote memory.
+    \end{itemize}
+    \item \textbf{Distributed memory:} each processor has private memory and communicates by sending messages.
+\end{itemize}
+
+\subsection{Cache coherence}
+Each core has its own cache, so two caches can hold copies of the same address.
+
+\subsubsection*{The problem}
+Initially $X = 5$ is in the caches of core A and core B. Core A writes $X = 10$. Without a fix, core B still reads the old value 5.
+
+\subsubsection*{Solutions}
+\begin{itemize}
+    \item \textbf{Snooping:} every cache watches the shared bus and reacts to writes by others.
+    \item \textbf{Directory based:} a directory records which caches hold each block. It scales better to many cores.
+    \item \textbf{Write-invalidate:} before writing, invalidate all other copies. \textbf{Write-update:} send the new value to all copies.
+\end{itemize}
+
+\subsubsection*{MESI protocol}
+Each cache line is in one of four states:
+\begin{center}
+\begin{tabular}{@{}lp{9cm}@{}}
+\toprule
+State & Meaning \\
+\midrule
+Modified & Only copy, changed (memory is out of date) \\
+Exclusive & Only copy, same as memory \\
+Shared & May be in other caches, same as memory \\
+Invalid & Not usable \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Quick interview points}
+\begin{itemize}
+    \item CPU time $= IC \times CPI / f$. A higher clock alone does not guarantee a faster machine.
+    \item Amdahl's law: the part that cannot be improved limits the speedup to $1/(1-p)$.
+    \item Latency is the time for one task; throughput is tasks per unit time.
+    \item Cache coherence keeps copies consistent. MESI is a common invalidation protocol.
+\end{itemize}
