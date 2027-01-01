@@ -1,0 +1,93 @@
+\section{Pipelining}
+
+\subsection{Idea}
+Without pipelining, one instruction must finish before the next one starts. With pipelining, the CPU works like an \textbf{assembly line}: while one instruction is in the execute stage, the next one is being decoded, and the one after is being fetched.
+
+\subsection{Five-stage pipeline}
+\begin{center}
+\begin{tabular}{@{}llp{6cm}@{}}
+\toprule
+Stage & Name & Work done \\
+\midrule
+IF & Instruction fetch & Read instruction from memory at PC \\
+ID & Instruction decode & Decode opcode, read registers \\
+EX & Execute & ALU operation or address calculation \\
+MEM & Memory access & Load or store data \\
+WB & Write back & Write result to a register \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Speedup}
+Let $k$ be the number of stages, $n$ the number of instructions, and each stage take one clock cycle.
+\begin{align*}
+\text{Non-pipelined time} &= n \times k \text{ cycles}\\
+\text{Pipelined time} &= k + (n-1) \text{ cycles}\\
+\text{Speedup } S &= \frac{n\,k}{k + n - 1}
+\end{align*}
+\textbf{Check:} as $n \to \infty$, $S \to k$. So the ideal speedup equals the number of stages.
+
+\subsubsection*{Example}
+Five stages ($k=5$), $n=4$ instructions, cycle time 1 ns.
+\begin{itemize}
+    \item Non-pipelined: $4 \times 5 = 20$ ns.
+    \item Pipelined: $5 + (4-1) = 8$ ns.
+    \item Speedup: $20 / 8 = 2.5$.
+\end{itemize}
+
+\subsubsection*{Pipeline diagram}
+\begin{center}
+\small
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Instr. & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 \\
+\midrule
+I1 & IF & ID & EX & MEM & WB & & & \\
+I2 & & IF & ID & EX & MEM & WB & & \\
+I3 & & & IF & ID & EX & MEM & WB & \\
+I4 & & & & IF & ID & EX & MEM & WB \\
+\bottomrule
+\end{tabular}
+\end{center}
+Each column is one clock cycle. After the first 4 cycles (the fill-up), one instruction finishes every cycle.
+
+\subsection{Hazards}
+A \textbf{hazard} is a situation that stops the next instruction from running in its designated cycle.
+
+\begin{center}
+\small\raggedright
+\begin{tabular}{@{}p{2.6cm}p{4.6cm}p{4.3cm}@{}}
+\toprule
+Type & Cause & Example and fix \\
+\midrule
+Structural & Two stages need the same hardware at the same time & One memory used for both instructions and data. Fix: separate instruction and data caches. \\
+Data (RAW) & An instruction needs a result that is not ready yet & \texttt{ADD R1,R2,R3} then \texttt{SUB R4,R1,R5}. Fix: forwarding, or stall. \\
+Control & The next address depends on a branch not yet decided & \texttt{BEQ} followed by fetched instructions. Fix: branch prediction, or flush. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection*{Forwarding (bypassing)}
+The ALU result of \texttt{ADD} is sent directly to the input of \texttt{SUB} in the next cycle. This avoids waiting for the write-back stage. A full stall is needed only in some cases, such as a load followed immediately by a use of the loaded value.
+
+\subsubsection*{Stalls}
+A stall inserts a \textbf{bubble} (an empty slot) into the pipeline. Each stall adds one cycle:
+\[
+\text{Total cycles} = k + (n-1) + \text{(number of stall cycles)}
+\]
+
+\subsection{Branch handling}
+\begin{itemize}
+    \item \textbf{Stall:} wait until the branch is resolved. Simple but slow.
+    \item \textbf{Predict not taken:} keep fetching the next instruction. If the branch is taken, flush the wrong instructions.
+    \item \textbf{Branch prediction:} use history (for example a 2-bit saturating counter) to guess the outcome.
+    \item \textbf{Delayed branch:} the compiler puts a useful instruction after the branch to fill the slot.
+\end{itemize}
+
+\subsection{Quick interview points}
+\begin{itemize}
+    \item Ideal speedup = number of stages $k$. Real speedup is lower because of hazards.
+    \item Pipelined time $= k + n - 1$ cycles.
+    \item Three hazards: structural (hardware clash), data (result not ready), control (branch unknown).
+    \item Forwarding solves most data hazards without stalls. Branch prediction reduces control-hazard penalty.
+\end{itemize}
